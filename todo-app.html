@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Список задач</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap">
+<style>
+  :root {
+    --g1: #5b3df5; --g2: #a63cf0; --g3: #d62f86;
+    --panel: #ffffff;
+    --row: #f6f4ff;
+    --ink: #1d1740;
+    --muted: #6f6a96;
+    --line: #e2deff;
+    --accent: #6a4cff;
+    --accent-ink: #ffffff;
+    --danger: #e5384f;
+    --ok: #12b886;
+    --done-bg: #e6f9f1;
+    --done-ink: #6c8f83;
+    color-scheme: light;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --g1: #281a78; --g2: #4b1a7a; --g3: #7a1a4e;
+      --panel: #1b1a33; --row: #25243f; --ink: #eceaff; --muted: #9a98c0; --line: #34325a;
+      --accent: #8f7bff; --accent-ink: #14102e; --danger: #ff6b7e; --ok: #3ddba5;
+      --done-bg: #1c2e2f; --done-ink: #7fa699; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --g1: #281a78; --g2: #4b1a7a; --g3: #7a1a4e;
+    --panel: #1b1a33; --row: #25243f; --ink: #eceaff; --muted: #9a98c0; --line: #34325a;
+    --accent: #8f7bff; --accent-ink: #14102e; --danger: #ff6b7e; --ok: #3ddba5;
+    --done-bg: #1c2e2f; --done-ink: #7fa699; color-scheme: dark;
+  }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--ink);
+    background: linear-gradient(160deg, var(--g1) 0%, var(--g2) 55%, var(--g3) 100%) fixed;
+    font-family: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 17px; line-height: 1.45;
+  }
+  main { max-width: 600px; margin: 0 auto; padding: 36px 16px 64px; }
+
+  header { margin-bottom: 22px; color: #fff; }
+  h1 { margin: 0; font-size: clamp(2.2rem, 8vw, 3.2rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1; }
+  .sub { margin: 10px 0 0; font-size: 1rem; font-weight: 500; opacity: .92; }
+  .progress { height: 8px; background: rgba(255,255,255,.28); border-radius: 99px; overflow: hidden; margin-top: 18px; }
+  .progress > i { display: block; height: 100%; width: 0; background: #fff; border-radius: 99px; transition: width .35s ease; }
+
+  .panel { background: var(--panel); border-radius: 24px; padding: 18px; box-shadow: 0 18px 50px rgba(20, 8, 70, .35); }
+
+  form { display: flex; gap: 8px; margin-bottom: 14px; }
+  input[type="text"] {
+    flex: 1; min-width: 0; font: inherit; color: var(--ink); background: var(--row);
+    border: 2px solid var(--line); border-radius: 14px; padding: 13px 15px;
+  }
+  input[type="text"]::placeholder { color: var(--muted); }
+  input[type="text"]:focus { outline: none; border-color: var(--accent); background: var(--panel); }
+  button { font: inherit; cursor: pointer; }
+  .add {
+    background: linear-gradient(135deg, var(--g1), var(--g3)); color: #fff; border: 0; border-radius: 14px;
+    padding: 0 22px; font-weight: 700; box-shadow: 0 6px 16px rgba(140, 50, 220, .35);
+  }
+  .add:active { transform: scale(.97); }
+  button:focus-visible, .check input:focus-visible + .box, dialog input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .filters button {
+    background: var(--row); border: 0; color: var(--muted); padding: 7px 14px;
+    border-radius: 99px; font-size: .9rem; font-weight: 600;
+  }
+  .filters button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; counter-reset: n; }
+  li.task {
+    --c: #6a4cff;
+    display: flex; align-items: center; gap: 12px; padding: 12px 10px 12px 12px;
+    background: var(--row); border-radius: 16px; border-left: 6px solid var(--c);
+    box-shadow: 0 2px 0 rgba(30, 10, 90, .06);
+    animation: pop .22s ease;
+  }
+  li.task:nth-child(5n+2) { --c: #ff4f9a; }
+  li.task:nth-child(5n+3) { --c: #ff9f1c; }
+  li.task:nth-child(5n+4) { --c: #12b8a6; }
+  li.task:nth-child(5n+5) { --c: #3b82f6; }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+
+  .num {
+    flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: #fff;
+    font-size: .85rem; font-weight: 700; display: grid; place-items: center;
+  }
+  .num::before { counter-increment: n; content: counter(n); }
+
+  .check { position: relative; display: flex; flex-shrink: 0; cursor: pointer; }
+  .check input { position: absolute; opacity: 0; width: 26px; height: 26px; margin: 0; cursor: pointer; }
+  .box {
+    width: 26px; height: 26px; border-radius: 9px; border: 2.5px solid var(--c); background: var(--panel);
+    display: grid; place-items: center; transition: background .15s, border-color .15s;
+  }
+  .box svg { width: 15px; height: 15px; stroke: #fff; opacity: 0; transition: opacity .15s; }
+  .check input:checked + .box { background: var(--ok); border-color: var(--ok); }
+  .check input:checked + .box svg { opacity: 1; }
+
+  .text { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+  li.done { background: var(--done-bg); border-left-color: var(--ok); }
+  li.done .num { background: var(--ok); }
+  li.done .text { color: var(--done-ink); text-decoration: line-through; text-decoration-thickness: 2px; }
+
+  .del {
+    background: transparent; border: 0; color: var(--muted); width: 38px; height: 38px;
+    border-radius: 12px; display: grid; place-items: center; flex-shrink: 0;
+  }
+  .del:hover { color: #fff; background: var(--danger); }
+  .del svg { width: 19px; height: 19px; }
+  li.empty { text-align: center; color: var(--muted); padding: 30px 12px; background: var(--row); border-radius: 16px; border: 2px dashed var(--line); }
+
+  footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; color: var(--muted); font-size: .92rem; font-weight: 500; min-height: 34px; }
+  .clear { background: transparent; border: 0; color: var(--danger); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; }
+  .clear[hidden] { display: none; }
+  .note { margin-top: 12px; color: var(--danger); font-size: .85rem; }
+
+  dialog {
+    border: 0; padding: 0; border-radius: 22px; background: var(--panel); color: var(--ink);
+    width: min(400px, calc(100vw - 32px)); box-shadow: 0 24px 70px rgba(10, 0, 50, .5);
+  }
+  dialog::backdrop { background: rgba(20, 8, 60, .55); backdrop-filter: blur(3px); }
+  dialog[open] { animation: pop .18s ease; }
+  .dlg { padding: 24px 22px 20px; }
+  .dlg h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; letter-spacing: -.02em; }
+  .dlg p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+  .dlg p b { color: var(--ink); font-weight: 600; }
+  .ask { display: flex; align-items: center; gap: 10px; margin-top: 18px; cursor: pointer; font-size: .95rem; }
+  .ask input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+  .actions { display: flex; gap: 10px; margin-top: 20px; }
+  .actions button { flex: 1; border: 0; border-radius: 14px; padding: 12px 10px; font-weight: 700; }
+  .no { background: var(--row); color: var(--ink); }
+  .yes { background: var(--danger); color: #fff; }
+  .yes:active, .no:active { transform: scale(.97); }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Список задач</h1>
+    <p class="sub" id="sub">Добавьте первую задачу</p>
+    <div class="progress" aria-hidden="true"><i id="bar"></i></div>
+  </header>
+
+  <div class="panel">
+    <form id="form" autocomplete="off">
+      <input type="text" id="input" placeholder="Что нужно сделать?" maxlength="200" aria-label="Новая задача">
+      <button class="add" type="submit">Добавить</button>
+    </form>
+
+    <div class="filters" role="group" aria-label="Фильтр задач">
+      <button type="button" data-f="all" aria-pressed="true">Все</button>
+      <button type="button" data-f="active" aria-pressed="false">Активные</button>
+      <button type="button" data-f="done" aria-pressed="false">Выполненные</button>
+    </div>
+
+    <ul id="list"></ul>
+
+    <footer>
+      <span id="count"></span>
+      <button type="button" class="clear" id="clear" hidden>Удалить выполненные</button>
+    </footer>
+    <div class="note" id="note" hidden>Браузер не позволяет сохранять данные: после перезагрузки список может пропасть.</div>
+  </div>
+</main>
+
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <div class="dlg">
+    <h2 id="confirm-title">Удалить задачу?</h2>
+    <p>Вы уверены, что хотите удалить задачу «<b id="confirm-text"></b>»?</p>
+    <label class="ask">
+      <input type="checkbox" id="confirm-skip">
+      <span>Больше не спрашивать</span>
+    </label>
+    <div class="actions">
+      <button type="button" class="no" id="confirm-no">Нет</button>
+      <button type="button" class="yes" id="confirm-yes">Да, удалить</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="todo-app.js"></script>
+</body>
+</html>
